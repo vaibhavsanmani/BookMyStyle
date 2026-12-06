@@ -349,306 +349,232 @@ function ExploreSkeletonLoader({ isDarkMode }: { isDarkMode: boolean }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Ad hero (sits on the gradient)                                      */
+/* Static ad banner (sits on the gradient)                             */
 /* ------------------------------------------------------------------ */
 
-function AdHero({
-  ads,
+function StaticAdBanner({
+  ad,
   shopFor,
   onPressAd,
   onSeen,
   colors,
 }: {
-  ads: Ad[];
+  ad: Ad;
   shopFor: (shopId: string | null) => Shop | null;
   onPressAd: (ad: Ad) => void;
   onSeen: (ad: Ad) => void;
   colors: Colors;
 }) {
   const { width } = useWindowDimensions();
-  const scrollRef = useRef<any>(null);
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
 
-  // a new list (for example a different category) starts from the first ad
   useEffect(() => {
-    setIndex(0);
-    scrollRef.current?.scrollTo({ x: 0, animated: false });
-  }, [ads]);
+    if (ad) onSeen(ad);
+  }, [ad, onSeen]);
 
-  // count a view the first time each ad is shown
-  useEffect(() => {
-    if (ads[index]) onSeen(ads[index]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, ads]);
-
-  // autoplay
-  useEffect(() => {
-    if (ads.length < 2 || paused) return;
-    const timer = setInterval(() => {
-      setIndex((prev) => {
-        const next = (prev + 1) % ads.length;
-        scrollRef.current?.scrollTo({ x: next * width, animated: true });
-        return next;
-      });
-    }, AD_AUTOPLAY_MS);
-    return () => clearInterval(timer);
-  }, [ads.length, paused, width]);
-
-  const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setIndex(Math.round(e.nativeEvent.contentOffset.x / width));
-    setPaused(false);
-  };
+  const shop = shopFor(ad.shop_id);
+  const openNow = shop?.status?.open === true;
+  const cardLabel = ad.discount_label || 'Salon Chair';
 
   return (
-    <View>
-      <ScrollView
-        ref={scrollRef}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onScrollBeginDrag={() => setPaused(true)}
-        onMomentumScrollEnd={onMomentumEnd}
-        scrollEventThrottle={16}
-      >
-        {ads.map((ad) => {
-          const shop = shopFor(ad.shop_id);
-          const openNow = shop?.status?.open === true;
-          const cardLabel = ad.discount_label || 'Salon Chair';
-
-          return (
-            <Pressable key={ad.id} onPress={() => onPressAd(ad)} style={{ width, height: AD_HEIGHT }}>
-              {/* text */}
-              <View style={{ position: 'absolute', left: 20, top: 14, width: width * 0.6 }}>
-                <View className="flex-row items-center">
-                  <MaterialCommunityIcons name="timer-outline" size={13} color={colors.accent} />
-                  <Text
-                    style={{
-                      color: colors.accent,
-                      fontSize: 11,
-                      fontWeight: '800',
-                      letterSpacing: 0.6,
-                      marginLeft: 5,
-                      flexShrink: 1,
-                    }}
-                    numberOfLines={1}
-                  >
-                    {String(ad.badge_text || 'SPONSORED').toUpperCase()}
-                  </Text>
-                </View>
-
-                <Text
-                  style={{
-                    color: colors.maroon,
-                    fontSize: 23,
-                    lineHeight: 27,
-                    fontWeight: '800',
-                    letterSpacing: -0.4,
-                    marginTop: 8,
-                  }}
-                  numberOfLines={2}
-                >
-                  {ad.title}
-                </Text>
-
-                {ad.subtitle ? (
-                  <Text
-                    style={{ color: colors.maroon, opacity: 0.8, fontSize: 14, lineHeight: 19, marginTop: 6 }}
-                    numberOfLines={2}
-                  >
-                    {ad.subtitle}
-                  </Text>
-                ) : null}
-
-                <View
-                  className="flex-row items-center self-start"
-                  style={{
-                    backgroundColor: colors.accent,
-                    borderRadius: 12,
-                    paddingHorizontal: 16,
-                    height: 40,
-                    marginTop: 14,
-                    elevation: 4,
-                    shadowColor: colors.accent,
-                    shadowOpacity: 0.3,
-                    shadowRadius: 8,
-                    shadowOffset: { width: 0, height: 4 },
-                  }}
-                >
-                  <MaterialCommunityIcons name="seat-outline" size={17} color="#FFFFFF" />
-                  <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800', marginLeft: 8 }}>
-                    {ad.cta_label}
-                  </Text>
-                </View>
-              </View>
-
-              {/* NOW OPEN tag (only when the ad's shop is open right now) */}
-              {openNow ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 14,
-                    right: 20,
-                    backgroundColor: colors.accent,
-                    borderRadius: 8,
-                    paddingHorizontal: 8,
-                    paddingVertical: 5,
-                  }}
-                >
-                  <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800', lineHeight: 12, textAlign: 'center' }}>
-                    NOW{'\n'}OPEN
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* illustration */}
-              <View style={{ position: 'absolute', right: 18, top: 58, width: 150, height: 150 }} pointerEvents="none">
-                <View
-                  style={{
-                    position: 'absolute',
-                    right: 0,
-                    top: 0,
-                    width: 104,
-                    height: 124,
-                    borderRadius: 18,
-                    backgroundColor: '#FFFFFF',
-                    alignItems: 'center',
-                    paddingTop: 8,
-                    elevation: 6,
-                    shadowColor: '#000',
-                    shadowOpacity: 0.14,
-                    shadowRadius: 10,
-                    shadowOffset: { width: 0, height: 5 },
-                  }}
-                >
-                  <View style={{ backgroundColor: colors.accent, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800' }} numberOfLines={1}>
-                      {cardLabel}
-                    </Text>
-                  </View>
-
-                  {ad.image_url ? (
-                    <Image
-                      source={{ uri: ad.image_url }}
-                      style={{ width: 84, height: 60, borderRadius: 12, marginTop: 8 }}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View
-                      style={{
-                        width: 54,
-                        height: 54,
-                        borderRadius: 27,
-                        backgroundColor: '#FDECEF',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginTop: 10,
-                      }}
-                    >
-                      <MaterialCommunityIcons name="seat-outline" size={28} color={colors.accent} />
-                    </View>
-                  )}
-
-                  <Text
-                    style={{ color: '#1B1C1C', fontSize: 10, fontWeight: '800', marginTop: 8, paddingHorizontal: 6 }}
-                    numberOfLines={1}
-                  >
-                    {shop?.name ?? 'BarberFlow'}
-                  </Text>
-                  <Text style={{ color: '#777276', fontSize: 9, marginTop: 1 }} numberOfLines={1}>
-                    {shop ? locality(shop.address) : 'Verified chair'}
-                  </Text>
-                </View>
-
-                {/* floating mini cards */}
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 66,
-                    width: 46,
-                    height: 46,
-                    borderRadius: 12,
-                    backgroundColor: '#FFFFFF',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    transform: [{ rotate: '-14deg' }],
-                    elevation: 5,
-                    shadowColor: '#000',
-                    shadowOpacity: 0.14,
-                    shadowRadius: 8,
-                    shadowOffset: { width: 0, height: 4 },
-                  }}
-                >
-                  <MaterialCommunityIcons name="content-cut" size={22} color={colors.accent} />
-                </View>
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 32,
-                    top: 90,
-                    width: 34,
-                    height: 44,
-                    borderRadius: 8,
-                    backgroundColor: '#8A0B2E',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    elevation: 5,
-                  }}
-                >
-                  <MaterialCommunityIcons name="brush" size={16} color="#FFFFFF" />
-                </View>
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 56,
-                    top: 98,
-                    width: 34,
-                    height: 40,
-                    borderRadius: 8,
-                    backgroundColor: '#0E9F8E',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    elevation: 6,
-                  }}
-                >
-                  <MaterialCommunityIcons name="flower-tulip-outline" size={16} color="#FFFFFF" />
-                </View>
-              </View>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* dots */}
-      {ads.length > 1 ? (
-        <View className="flex-row items-center justify-center" style={{ marginTop: 2, paddingBottom: 12 }}>
-          {ads.map((ad, i) => (
-            <Pressable
-              key={ad.id}
-              hitSlop={8}
-              onPress={() => {
-                setIndex(i);
-                scrollRef.current?.scrollTo({ x: i * width, animated: true });
-              }}
-              style={{ marginHorizontal: 3 }}
-            >
-              <View
-                style={{
-                  width: i === index ? 20 : 6,
-                  height: 6,
-                  borderRadius: 3,
-                  backgroundColor: i === index ? colors.accent : colors.maroon,
-                  opacity: i === index ? 1 : 0.25,
-                }}
-              />
-            </Pressable>
-          ))}
+    <Pressable onPress={() => onPressAd(ad)} style={{ width, height: AD_HEIGHT, paddingBottom: 12 }}>
+      {/* text */}
+      <View style={{ position: 'absolute', left: 20, top: 14, width: width * 0.6 }}>
+        <View className="flex-row items-center">
+          <MaterialCommunityIcons name="timer-outline" size={13} color={colors.accent} />
+          <Text
+            style={{
+              color: colors.accent,
+              fontSize: 11,
+              fontWeight: '800',
+              letterSpacing: 0.6,
+              marginLeft: 5,
+              flexShrink: 1,
+            }}
+            numberOfLines={1}
+          >
+            {String(ad.badge_text || 'SPONSORED').toUpperCase()}
+          </Text>
         </View>
-      ) : (
-        <View style={{ height: 12 }} />
-      )}
-    </View>
+
+        <Text
+          style={{
+            color: colors.maroon,
+            fontSize: 23,
+            lineHeight: 27,
+            fontWeight: '800',
+            letterSpacing: -0.4,
+            marginTop: 8,
+          }}
+          numberOfLines={2}
+        >
+          {ad.title}
+        </Text>
+
+        {ad.subtitle ? (
+          <Text
+            style={{ color: colors.maroon, opacity: 0.8, fontSize: 14, lineHeight: 19, marginTop: 6 }}
+            numberOfLines={2}
+          >
+            {ad.subtitle}
+          </Text>
+        ) : null}
+
+        <View
+          className="flex-row items-center self-start"
+          style={{
+            backgroundColor: colors.accent,
+            borderRadius: 12,
+            paddingHorizontal: 16,
+            height: 40,
+            marginTop: 14,
+            elevation: 4,
+            shadowColor: colors.accent,
+            shadowOpacity: 0.3,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 4 },
+          }}
+        >
+          <MaterialCommunityIcons name="seat-outline" size={17} color="#FFFFFF" />
+          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800', marginLeft: 8 }}>
+            {ad.cta_label}
+          </Text>
+        </View>
+      </View>
+
+      {/* NOW OPEN tag (only when the ad's shop is open right now) */}
+      {openNow ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 14,
+            right: 20,
+            backgroundColor: colors.accent,
+            borderRadius: 8,
+            paddingHorizontal: 8,
+            paddingVertical: 5,
+          }}
+        >
+          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '800', lineHeight: 12, textAlign: 'center' }}>
+            NOW{'\n'}OPEN
+          </Text>
+        </View>
+      ) : null}
+
+      {/* illustration */}
+      <View style={{ position: 'absolute', right: 18, top: 58, width: 150, height: 150 }} pointerEvents="none">
+        <View
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            width: 104,
+            height: 124,
+            borderRadius: 18,
+            backgroundColor: '#FFFFFF',
+            alignItems: 'center',
+            paddingTop: 8,
+            elevation: 6,
+            shadowColor: '#000',
+            shadowOpacity: 0.14,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 5 },
+          }}
+        >
+          <View style={{ backgroundColor: colors.accent, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 9, fontWeight: '800' }} numberOfLines={1}>
+              {cardLabel}
+            </Text>
+          </View>
+
+          {ad.image_url ? (
+            <Image
+              source={{ uri: ad.image_url }}
+              style={{ width: 84, height: 60, borderRadius: 12, marginTop: 8 }}
+              resizeMode="cover"
+            />
+          ) : (
+            <View
+              style={{
+                width: 54,
+                height: 54,
+                borderRadius: 27,
+                backgroundColor: '#FDECEF',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginTop: 10,
+              }}
+            >
+              <MaterialCommunityIcons name="seat-outline" size={28} color={colors.accent} />
+            </View>
+          )}
+
+          <Text
+            style={{ color: '#1B1C1C', fontSize: 10, fontWeight: '800', marginTop: 8, paddingHorizontal: 6 }}
+            numberOfLines={1}
+          >
+            {shop?.name ?? 'BarberFlow'}
+          </Text>
+          <Text style={{ color: '#777276', fontSize: 9, marginTop: 1 }} numberOfLines={1}>
+            {shop ? locality(shop.address) : 'Verified chair'}
+          </Text>
+        </View>
+
+        {/* floating mini cards */}
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 66,
+            width: 46,
+            height: 46,
+            borderRadius: 12,
+            backgroundColor: '#FFFFFF',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ rotate: '-14deg' }],
+            elevation: 5,
+            shadowColor: '#000',
+            shadowOpacity: 0.14,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 4 },
+          }}
+        >
+          <MaterialCommunityIcons name="content-cut" size={22} color={colors.accent} />
+        </View>
+        <View
+          style={{
+            position: 'absolute',
+            left: 32,
+            top: 90,
+            width: 34,
+            height: 44,
+            borderRadius: 8,
+            backgroundColor: '#8A0B2E',
+            alignItems: 'center',
+            justifyContent: 'center',
+            elevation: 5,
+          }}
+        >
+          <MaterialCommunityIcons name="brush" size={16} color="#FFFFFF" />
+        </View>
+        <View
+          style={{
+            position: 'absolute',
+            left: 56,
+            top: 98,
+            width: 34,
+            height: 40,
+            borderRadius: 8,
+            backgroundColor: '#0E9F8E',
+            alignItems: 'center',
+            justifyContent: 'center',
+            elevation: 6,
+          }}
+        >
+          <MaterialCommunityIcons name="flower-tulip-outline" size={16} color="#FFFFFF" />
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -1630,18 +1556,7 @@ export default function ExploreScreen() {
       >
         {/* ================= GRADIENT BLOCK: header, search, tabs, ad ================= */}
         <View style={{ position: 'relative' }}>
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: isDarkMode ? '#18181B' : '#FFFFFF',
-              borderBottomWidth: 1,
-              borderBottomColor: c.border,
-            }}
-          />
+          <VerticalGradient stops={gradStops} />
 
           <View
             onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)}
@@ -1726,7 +1641,7 @@ export default function ExploreScreen() {
                   <View style={{ width: 130, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', marginTop: 24 }} />
                 </View>
               ) : currentAds.length > 0 ? (
-                <AdHero ads={currentAds} shopFor={shopFor} onPressAd={handleAdPress} onSeen={handleAdSeen} colors={c} />
+                <StaticAdBanner ad={currentAds[0]} shopFor={shopFor} onPressAd={handleAdPress} onSeen={handleAdSeen} colors={c} />
               ) : (
                 <View style={{ height: 16 }} />
               )}
