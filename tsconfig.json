@@ -14,7 +14,9 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts"
+    "nativewind-env.d.ts"
+  ],
+  "exclude": [
+    "_trash"
   ]
 }
