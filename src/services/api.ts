@@ -89,31 +89,74 @@ export const reviewService = {
     try {
       const { data, error } = await supabase.from('reviews').select('*').eq('shop_id', shopId).order('created_at', { ascending: false });
       if (error) return { data: null, error: error.message };
-      return { data, error: null };
+
+      // Deduplicate reviews so only the latest review per user/user_name is kept
+      const uniqueReviews: any[] = [];
+      const seenUsers = new Set<string>();
+      if (Array.isArray(data)) {
+        for (const rev of data) {
+          const key = rev.user_id || rev.customer_id || rev.user_name || rev.userName;
+          if (key) {
+            if (!seenUsers.has(key)) {
+              seenUsers.add(key);
+              uniqueReviews.push(rev);
+            }
+          } else {
+            uniqueReviews.push(rev);
+          }
+        }
+      }
+      return { data: uniqueReviews, error: null };
     } catch (err: any) {
       return { data: null, error: err?.message || 'Failed to fetch reviews' };
     }
   },
 
   async addReview(shopId: string, userName: string, rating: number, comment: string) {
-    const mockReview = {
-      id: String(Date.now()),
-      shop_id: shopId,
-      user_name: userName,
-      rating,
-      comment,
-      created_at: new Date().toISOString(),
-    };
     try {
-      const { data, error } = await supabase.from('reviews').insert({
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const userId = user?.id || null;
+
+      // Delete any existing review by the same user / user_name for this shop
+      if (userId) {
+        await supabase.from('reviews').delete().eq('shop_id', shopId).eq('user_id', userId);
+      }
+      if (userName) {
+        await supabase.from('reviews').delete().eq('shop_id', shopId).eq('user_name', userName);
+      }
+
+      const payload: any = {
         shop_id: shopId,
         user_name: userName,
         rating,
         comment,
-      }).select().single();
+      };
+      if (userId) payload.user_id = userId;
+
+      const { data, error } = await supabase.from('reviews').insert(payload).select().single();
       if (!error && data) return { data, error: null };
+
+      const mockReview = {
+        id: String(Date.now()),
+        shop_id: shopId,
+        user_name: userName,
+        user_id: userId,
+        rating,
+        comment,
+        created_at: new Date().toISOString(),
+      };
       return { data: mockReview, error: null };
     } catch (err: any) {
+      const mockReview = {
+        id: String(Date.now()),
+        shop_id: shopId,
+        user_name: userName,
+        rating,
+        comment,
+        created_at: new Date().toISOString(),
+      };
       return { data: mockReview, error: null };
     }
   },

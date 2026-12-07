@@ -352,22 +352,33 @@ export default function BookingsScreen() {
       const { data, error } = await bookingService.getBookings();
       if (error) throw new Error(typeof error === 'string' ? error : (error as any).message);
 
-      const normalized = (Array.isArray(data) ? data : []).map((b: any) => ({
-        id: b.id,
-        shopId: b.shop_id || b.shopId,
-        shopName: b.shop_name || b.shopName || 'Barbershop',
-        shopImage: b.shop_image || b.shopImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?q=80&w=400&auto=format&fit=crop',
-        barberName: b.barber_name || b.barberName || 'Master Barber',
-        barberAvatar: b.barber_avatar || b.barberAvatar || 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?q=80&w=400&auto=format&fit=crop',
-        serviceName: b.service_name || b.serviceName || 'Grooming Service',
-        services: Array.isArray(b.services) ? b.services : [{ name: b.service_name || 'Grooming Service', duration: b.service_duration || '30 mins', price: b.total_price || 350 }],
-        date: b.date || 'Today',
-        time: b.time || '11:30 AM',
-        totalPrice: b.total_price || b.totalPrice || '₹350.00',
-        paymentStatus: b.payment_status || b.paymentStatus || 'Pay at Shop',
-        status: b.status || 'upcoming',
-        address: b.address || 'Kolhapur',
-      }));
+      const normalized = (Array.isArray(data) ? data : []).map((b: any) => {
+        let status = b.status || 'upcoming';
+        if (status === 'upcoming' && b.created_at) {
+          const createdAtTime = new Date(b.created_at).getTime();
+          const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000;
+          if (createdAtTime < twentyFourHoursAgo) {
+            status = 'completed';
+            supabase.from('bookings').update({ status: 'completed' }).eq('id', b.id).then();
+          }
+        }
+        return {
+          id: b.id,
+          shopId: b.shop_id || b.shopId,
+          shopName: b.shop_name || b.shopName || 'Barbershop',
+          shopImage: b.shop_image || b.shopImage || 'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?q=80&w=400&auto=format&fit=crop',
+          barberName: b.barber_name || b.barberName || 'Master Barber',
+          barberAvatar: b.barber_avatar || b.barberAvatar || 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?q=80&w=400&auto=format&fit=crop',
+          serviceName: b.service_name || b.serviceName || 'Grooming Service',
+          services: Array.isArray(b.services) ? b.services : [{ name: b.service_name || 'Grooming Service', duration: b.service_duration || '30 mins', price: b.total_price || 350 }],
+          date: b.date || 'Today',
+          time: b.time || '11:30 AM',
+          totalPrice: b.total_price || b.totalPrice || '₹350.00',
+          paymentStatus: b.payment_status || b.paymentStatus || 'Pay at Shop',
+          status,
+          address: b.address || 'Kolhapur',
+        };
+      });
 
       setBookings(normalized);
     } catch (e: any) {

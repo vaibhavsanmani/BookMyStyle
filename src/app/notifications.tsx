@@ -316,7 +316,10 @@ export default function NotificationsScreen() {
 
   /* ---- filtered + grouped ---- */
   const visible = useMemo(
-    () => (filter === 'all' ? items : items.filter((n) => n.category === filter)),
+    () => {
+      const list = filter === 'all' ? items : items.filter((n) => n.category === filter);
+      return list.filter((n) => !(n.type === 'rating_request' && n.data?.rated));
+    },
     [items, filter]
   );
 

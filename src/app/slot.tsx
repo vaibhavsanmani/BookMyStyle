@@ -257,6 +257,18 @@ export default function BookSlotScreen() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [submittingReview, setSubmittingReview] = useState(false);
   const [reviewSent, setReviewSent] = useState(false);
+  const [hasAlreadyReviewed, setHasAlreadyReviewed] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user || reviewsList.length === 0) return;
+        const found = reviewsList.some((r: any) => r.user_id === user.id || r.customer_id === user.id);
+        setHasAlreadyReviewed(found);
+      } catch {}
+    })();
+  }, [reviewsList]);
 
   const shopName = shop?.name ?? paramShopName;
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -466,11 +478,15 @@ export default function BookSlotScreen() {
       id: String(Date.now()),
       shop_id: shopId,
       user_name: name,
+      user_id: user.id,
       rating: myRating,
       comment: selectedTags.length ? selectedTags.join(' • ') : '',
       created_at: new Date().toISOString(),
     };
-    setReviewsList((prev) => [newRev, ...prev]);
+    setReviewsList((prev) => [
+      newRev,
+      ...prev.filter((r) => r.user_name !== name && r.user_id !== user.id && r.customer_id !== user.id),
+    ]);
 
     await reviewService.addReview(
       String(shopId),
@@ -700,6 +716,34 @@ export default function BookSlotScreen() {
     return imgs.filter(Boolean);
   }, [shop]);
 
+  const galleryScrollRef = useRef<any>(null);
+  const isForwardRef = useRef(true);
+
+  useEffect(() => {
+    if (gallery.length < 2) return;
+    const timer = setInterval(() => {
+      setGalleryIndex((prev) => {
+        let next: number;
+        if (isForwardRef.current) {
+          next = prev + 1;
+          if (next >= gallery.length - 1) {
+            next = gallery.length - 1;
+            isForwardRef.current = false;
+          }
+        } else {
+          next = prev - 1;
+          if (next <= 0) {
+            next = 0;
+            isForwardRef.current = true;
+          }
+        }
+        galleryScrollRef.current?.scrollTo({ x: next * screenWidth, animated: true });
+        return next;
+      });
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [gallery.length]);
+
   const onGalleryScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) =>
     setGalleryIndex(Math.round(e.nativeEvent.contentOffset.x / screenWidth));
 
@@ -866,6 +910,7 @@ export default function BookSlotScreen() {
         <View className="relative w-full" style={{ height: 240, backgroundColor: '#18181B' }}>
           {gallery.length > 0 ? (
             <ScrollView
+              ref={galleryScrollRef}
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
@@ -1416,11 +1461,11 @@ export default function BookSlotScreen() {
             <View className="mb-6">
               {/* RATE THIS SHOP (stars + tags, no typing) */}
               <View className="rounded-[24px] p-5 mb-4" style={{ backgroundColor: colors.card, ...cardShadow }}>
-                {reviewSent ? (
+                {reviewSent || hasAlreadyReviewed ? (
                   <View className="items-center py-2">
                     <Feather name="check-circle" size={26} color={colors.accent} />
-                    <Text className="font-extrabold text-[15px] mt-2" style={{ color: colors.text }}>
-                      Thanks for your review!
+                    <Text className="font-extrabold text-[15px] mt-2 text-center" style={{ color: colors.text }}>
+                      {hasAlreadyReviewed ? 'You have already reviewed this shop' : 'Thanks for your review!'}
                     </Text>
                   </View>
                 ) : (

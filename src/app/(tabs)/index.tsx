@@ -1312,7 +1312,9 @@ export default function ExploreScreen() {
 
   const onRefresh = async () => {
     setIsRefreshing(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     await Promise.all([loadShops(), loadAds(), loadChairs(), loadUserData()]);
+    await new Promise((resolve) => setTimeout(resolve, 450));
     setIsRefreshing(false);
   };
 
@@ -1559,7 +1561,8 @@ export default function ExploreScreen() {
             onRefresh={onRefresh}
             tintColor={c.accent}
             colors={[c.accent]}
-            progressViewOffset={insets.top}
+            progressBackgroundColor={isDarkMode ? '#18181B' : '#FFFFFF'}
+            progressViewOffset={insets.top + 45}
           />
         }
       >
@@ -2021,24 +2024,8 @@ export default function ExploreScreen() {
               >
                 {categories.map((cat) => {
                   const on = selectedCategory === cat;
-                  const isNew = newCategories.has(cat);
                   return (
                     <Pressable key={cat} onPress={() => handleSelectCategory(cat)} className="items-center" style={{ paddingTop: 10, minWidth: 54 }}>
-                      {isNew ? (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            top: 0,
-                            backgroundColor: c.accent,
-                            borderRadius: 8,
-                            paddingHorizontal: 6,
-                            paddingVertical: 1,
-                            zIndex: 2,
-                          }}
-                        >
-                          <Text style={{ color: '#FFFFFF', fontSize: 8, fontWeight: '800' }}>NEW</Text>
-                        </View>
-                      ) : null}
                       <MaterialCommunityIcons
                         name={cat === 'All' ? 'dots-grid' : catIcon(cat)}
                         size={24}
