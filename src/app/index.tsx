@@ -200,7 +200,16 @@ export default function WelcomeLandingScreen() {
               .select('role')
               .eq('id', user.id)
               .maybeSingle();
-            const role = profile?.role || user.user_metadata?.role || 'customer';
+            let role = profile?.role || user.user_metadata?.role;
+            if (!role || role === 'customer') {
+              const { data: shop } = await supabase
+                .from('shops')
+                .select('id')
+                .eq('owner_id', user.id)
+                .limit(1)
+                .maybeSingle();
+              if (shop) role = 'owner';
+            }
             if (role === 'owner') {
               router.replace('/(owner)/dashboard' as any);
               return;

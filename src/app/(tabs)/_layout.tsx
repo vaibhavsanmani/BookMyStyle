@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Animated, Platform, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { supabase } from '@/lib/supabase';
 
 function AnimatedTabIcon({
   name,
@@ -77,6 +78,37 @@ function AnimatedTabIcon({
 export default function TabLayout() {
   const { isDarkMode } = useTheme();
   const insets = useSafeAreaInsets();
+
+  // Role Guard: Redirect owners and barbers away from customer tabs
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .maybeSingle();
+          let role = profile?.role || user.user_metadata?.role;
+          if (!role || role === 'customer') {
+            const { data: shop } = await supabase
+              .from('shops')
+              .select('id')
+              .eq('owner_id', user.id)
+              .limit(1)
+              .maybeSingle();
+            if (shop) role = 'owner';
+          }
+          if (role === 'owner') {
+            router.replace('/(owner)/dashboard' as any);
+          } else if (role === 'barber') {
+            router.replace('/(employee)/schedule' as any);
+          }
+        }
+      } catch {}
+    })();
+  }, []);
 
   const activeColor = isDarkMode ? '#ffffff' : '#BD003D';
   const inactiveColor = isDarkMode ? '#71717a' : '#a1a1aa';
