@@ -1937,15 +1937,16 @@ export default function ExploreScreen() {
           pointerEvents="none"
           style={{ position: 'absolute', top: -pinY, left: 0, right: 0, bottom: 0, opacity: barBgOpacity, overflow: 'hidden' }}
         >
-
-          <View
+          <BlurView
+            intensity={Platform.OS === 'ios' ? 70 : 100}
+            tint={isDarkMode ? 'dark' : 'light'}
             style={{
               position: 'absolute',
               top: 0,
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: isDarkMode ? '#09090B' : '#FFFFFF',
+              backgroundColor: isDarkMode ? 'rgba(9, 9, 11, 0.82)' : 'rgba(255, 255, 255, 0.82)',
               borderBottomWidth: 1,
               borderBottomColor: c.border,
             }}
