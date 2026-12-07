@@ -1003,7 +1003,7 @@ export default function ExploreScreen() {
     extrapolateRight: 'clamp',
   });
   const barBgOpacity = scrollY.interpolate({
-    inputRange: [Math.max(travel - 28, 0), travel],
+    inputRange: [Math.max(travel - 2, 0), travel],
     outputRange: [0, 1],
     extrapolate: 'clamp',
   });
@@ -1641,20 +1641,20 @@ export default function ExploreScreen() {
           <View style={{ height: barH }} />
 
           {/* AD HERO */}
-            <View style={{ marginTop: 8 }}>
-              {isLoading ? (
-                <View style={{ height: AD_HEIGHT, paddingHorizontal: 20, paddingTop: 16 }}>
-                  <View style={{ width: 120, height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.55)' }} />
-                  <View style={{ width: '58%', height: 24, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.55)', marginTop: 14 }} />
-                  <View style={{ width: '48%', height: 24, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.45)', marginTop: 8 }} />
-                  <View style={{ width: 130, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', marginTop: 24 }} />
-                </View>
-              ) : currentAds.length > 0 ? (
-                <StaticAdBanner ad={currentAds[0]} shopFor={shopFor} onPressAd={handleAdPress} onSeen={handleAdSeen} colors={c} />
-              ) : (
-                <View style={{ height: 16 }} />
-              )}
-            </View>
+          <View style={{ marginTop: 8, marginBottom: 12 }}>
+            {isLoading ? (
+              <View style={{ height: AD_HEIGHT, paddingHorizontal: 20, paddingTop: 16 }}>
+                <View style={{ width: 120, height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.55)' }} />
+                <View style={{ width: '58%', height: 24, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.55)', marginTop: 14 }} />
+                <View style={{ width: '48%', height: 24, borderRadius: 8, backgroundColor: 'rgba(255,255,255,0.45)', marginTop: 8 }} />
+                <View style={{ width: 130, height: 40, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.6)', marginTop: 24 }} />
+              </View>
+            ) : currentAds.length > 0 ? (
+              <StaticAdBanner ad={currentAds[0]} shopFor={shopFor} onPressAd={handleAdPress} onSeen={handleAdSeen} colors={c} />
+            ) : (
+              <View style={{ height: 16 }} />
+            )}
+          </View>
         </View>
 
         {/* zigzag edge between the gradient and the page */}
@@ -1981,15 +1981,15 @@ export default function ExploreScreen() {
                     <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center' }}>
                       <Animated.Text
                         style={{
-                          transform: [{ translateY: isPinned ? 0 : slideAnim }],
-                          opacity: isPinned ? 1 : slideAnim.interpolate({ inputRange: [-14, 0, 14], outputRange: [0, 1, 0] }),
+                          transform: [{ translateY: slideAnim }],
+                          opacity: slideAnim.interpolate({ inputRange: [-14, 0, 14], outputRange: [0, 1, 0] }),
                           color: c.placeholder,
                           fontSize: 14,
                           fontWeight: '500',
                         }}
                         numberOfLines={1}
                       >
-                        {isPinned ? 'Search shops, barbers, services' : placeholders[placeholderIndex % placeholders.length]}
+                        {placeholders[placeholderIndex % placeholders.length]}
                       </Animated.Text>
                     </View>
                   ) : null}
