@@ -26,6 +26,7 @@ import { BlurView } from 'expo-blur';
 import * as Location from 'expo-location';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import { shopService, reviewService } from '@/services/api';
@@ -983,7 +984,15 @@ export default function ExploreScreen() {
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
       const next = value >= travel - 2;
-      setIsPinned((prev) => (prev === next ? prev : next));
+      setIsPinned((prev) => {
+        if (prev !== next) {
+          if (next) {
+            Haptics.selectionAsync().catch(() => {});
+          }
+          return next;
+        }
+        return prev;
+      });
     });
     return () => scrollY.removeListener(id);
   }, [scrollY, travel]);
