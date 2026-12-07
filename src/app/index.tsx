@@ -18,6 +18,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
+import AnimatedSplash from '@/components/AnimatedSplash';
 
 /* ------------------------------------------------------------------ */
 /* Settings you can change                                             */
@@ -125,6 +126,7 @@ export default function WelcomeLandingScreen() {
   const [heroFailed, setHeroFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [allShops, setAllShops] = useState<{ id: string; name: string; address: string }[]>([]);
+  const [checkingSession, setCheckingSession] = useState(true);
 
   const loadShops = useCallback(async () => {
     try {
@@ -211,6 +213,10 @@ export default function WelcomeLandingScreen() {
             }
           }
         } catch {}
+
+        if (active) {
+          setCheckingSession(false);
+        }
 
         await Promise.all([loadOverview(), loadSession(), loadDeviceCity(), loadShops()]);
         if (active) setLoading(false);
@@ -340,6 +346,10 @@ export default function WelcomeLandingScreen() {
       <Text style={{ color: c.text, fontSize: 13, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
+
+  if (checkingSession) {
+    return <AnimatedSplash onFinish={() => setCheckingSession(false)} />;
+  }
 
   return (
     <SafeAreaView className="flex-1" edges={['top']} style={{ backgroundColor: c.background }}>
