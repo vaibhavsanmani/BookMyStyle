@@ -1041,9 +1041,12 @@ export default function ExploreScreen() {
     }
   }, []);
 
+  const mainScrollRef = useRef<any>(null);
+
   const handleSelectCategory = (cat: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setSelectedCategory(cat);
+    mainScrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
   /* ---- device location ---- */
@@ -1548,6 +1551,7 @@ export default function ExploreScreen() {
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320, backgroundColor: gradTop }} />
 
       <Animated.ScrollView
+        ref={mainScrollRef}
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
