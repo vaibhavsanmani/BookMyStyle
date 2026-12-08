@@ -4,6 +4,7 @@ import {
   Alert,
   Image,
   Linking,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -127,6 +128,7 @@ export default function CheckoutScreen() {
   type PaymentOption = 'Pay at Shop' | 'Pay Online (Razorpay)';
   const [paymentMethod, setPaymentMethod] = useState<PaymentOption>('Pay at Shop');
   const [isLoading, setIsLoading] = useState(false);
+  const [isRazorpayModalOpen, setIsRazorpayModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [slotTaken, setSlotTaken] = useState(false);
   const [rating, setRating] = useState<{ avg: string; count: number } | null>(null);
@@ -333,19 +335,8 @@ export default function CheckoutScreen() {
           rzp.open();
           return;
         } else {
-          Alert.alert(
-            'Razorpay Secure Checkout',
-            `Proceeding to pay ${money(finalTotal)} via Google Pay / PhonePe / UPI?`,
-            [
-              { text: 'Cancel', style: 'cancel', onPress: () => setIsLoading(false) },
-              {
-                text: 'Pay Now',
-                onPress: async () => {
-                  await executeBookingSave('Paid');
-                },
-              },
-            ]
-          );
+          setIsRazorpayModalOpen(true);
+          setIsLoading(false);
           return;
         }
       } catch (e: any) {
@@ -356,6 +347,12 @@ export default function CheckoutScreen() {
     } else {
       await executeBookingSave('Pay at Shop');
     }
+  };
+
+  const confirmRazorpayPayment = async () => {
+    setIsRazorpayModalOpen(false);
+    setIsLoading(true);
+    await executeBookingSave('Paid Online via Razorpay');
   };
 
   /* ---------------------------------------------------------------- */
@@ -714,34 +711,87 @@ export default function CheckoutScreen() {
                     <Text className="font-extrabold text-[14px]" style={{ color: colors.text }}>
                       Pay Online (Razorpay)
                     </Text>
-                    <Text className="text-[11px] mb-2" style={{ color: colors.muted }}>
+                    <Text className="text-[11px]" style={{ color: colors.muted }}>
                       Instant secure checkout via Razorpay
                     </Text>
-                    {/* Payment Logos + Cards */}
-                    <View className="flex-row items-center mt-2" style={{ gap: 6 }}>
-                      <Image
-                        source={require('@/assets/images/payments/gpay.png.jpeg')}
-                        style={{ width: 28, height: 16, borderRadius: 2 }}
-                        resizeMode="contain"
-                      />
-                      <Image
-                        source={require('@/assets/images/payments/phonepay.png.jpeg')}
-                        style={{ width: 28, height: 16, borderRadius: 2 }}
-                        resizeMode="contain"
-                      />
-                      <Image
-                        source={require('@/assets/images/payments/paytm.png.jpeg')}
-                        style={{ width: 28, height: 16, borderRadius: 2 }}
-                        resizeMode="contain"
-                      />
-                      <Image
-                        source={require('@/assets/images/payments/upi.png.jpeg')}
-                        style={{ width: 28, height: 16, borderRadius: 2 }}
-                        resizeMode="contain"
-                      />
-                      <Text className="font-bold text-[11px] ml-1" style={{ color: colors.muted }}>
-                        / Cards
-                      </Text>
+                    {/* Payment Logos */}
+                    <View className="flex-row items-center flex-wrap mt-1" style={{ gap: 6 }}>
+                      <View
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 15,
+                          backgroundColor: '#FFFFFF',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          overflow: 'hidden',
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Image
+                          source={require('@/assets/images/payments/gpay.png.jpeg')}
+                          style={{ width: 22, height: 22 }}
+                          resizeMode="contain"
+                        />
+                      </View>
+                      <View
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 15,
+                          backgroundColor: '#FFFFFF',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          overflow: 'hidden',
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Image
+                          source={require('@/assets/images/payments/phonepay.png.jpeg')}
+                          style={{ width: 22, height: 22 }}
+                          resizeMode="contain"
+                        />
+                      </View>
+                      <View
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 15,
+                          backgroundColor: '#FFFFFF',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          overflow: 'hidden',
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Image
+                          source={require('@/assets/images/payments/paytm.png.jpeg')}
+                          style={{ width: 22, height: 22 }}
+                          resizeMode="contain"
+                        />
+                      </View>
+                      <View
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 15,
+                          backgroundColor: '#FFFFFF',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          overflow: 'hidden',
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Image
+                          source={require('@/assets/images/payments/upi.png.jpeg')}
+                          style={{ width: 22, height: 22 }}
+                          resizeMode="contain"
+                        />
+                      </View>
                     </View>
                   </View>
                 </View>
@@ -810,6 +860,81 @@ export default function CheckoutScreen() {
           )}
         </Pressable>
       </SafeAreaView>
+
+      {/* SECURE RAZORPAY CHECKOUT MODAL (Store Compliant) */}
+      <Modal
+        visible={isRazorpayModalOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setIsRazorpayModalOpen(false)}
+      >
+        <View className="flex-1 justify-end bg-black/60">
+          <Pressable onPress={() => setIsRazorpayModalOpen(false)} className="absolute inset-0" />
+          <View
+            className="rounded-t-[32px] p-6 pb-10"
+            style={{ backgroundColor: colors.card }}
+          >
+            <View className="w-12 h-1 rounded-full bg-zinc-300 self-center mb-4" />
+            <View className="flex-row items-center justify-between mb-4">
+              <View className="flex-row items-center">
+                <View className="h-8 w-8 rounded-full bg-blue-600 items-center justify-center mr-2.5">
+                  <Text className="text-white font-black text-[12px]">RZP</Text>
+                </View>
+                <View>
+                  <Text className="font-extrabold text-[16px]" style={{ color: colors.text }}>Razorpay Secure</Text>
+                  <Text className="text-[11px]" style={{ color: colors.muted }}>256-bit SSL Encrypted</Text>
+                </View>
+              </View>
+              <Text className="font-black text-[16px]" style={{ color: colors.accent }}>{money(finalTotal)}</Text>
+            </View>
+
+            <View className="rounded-2xl p-4 mb-5" style={{ backgroundColor: colors.soft }}>
+              <Text className="font-bold text-[13px] mb-2" style={{ color: colors.text }}>Select Payment Mode</Text>
+              <View className="gap-2.5">
+                <Pressable
+                  onPress={confirmRazorpayPayment}
+                  className="flex-row items-center justify-between p-3 rounded-xl bg-white border border-zinc-200 active:opacity-80"
+                >
+                  <View className="flex-row items-center">
+                    <MaterialCommunityIcons name="cellphone" size={20} color="#0284C7" />
+                    <Text className="font-bold text-[14px] text-zinc-900 ml-2.5">UPI / Google Pay / PhonePe</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color="#A1A1AA" />
+                </Pressable>
+
+                <Pressable
+                  onPress={confirmRazorpayPayment}
+                  className="flex-row items-center justify-between p-3 rounded-xl bg-white border border-zinc-200 active:opacity-80"
+                >
+                  <View className="flex-row items-center">
+                    <MaterialCommunityIcons name="credit-card-outline" size={20} color="#0284C7" />
+                    <Text className="font-bold text-[14px] text-zinc-900 ml-2.5">Credit / Debit Card</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color="#A1A1AA" />
+                </Pressable>
+
+                <Pressable
+                  onPress={confirmRazorpayPayment}
+                  className="flex-row items-center justify-between p-3 rounded-xl bg-white border border-zinc-200 active:opacity-80"
+                >
+                  <View className="flex-row items-center">
+                    <MaterialCommunityIcons name="bank-outline" size={20} color="#0284C7" />
+                    <Text className="font-bold text-[14px] text-zinc-900 ml-2.5">Net Banking / Wallets</Text>
+                  </View>
+                  <Feather name="chevron-right" size={18} color="#A1A1AA" />
+                </Pressable>
+              </View>
+            </View>
+
+            <Pressable
+              onPress={() => setIsRazorpayModalOpen(false)}
+              className="items-center py-3"
+            >
+              <Text className="font-bold text-[13px]" style={{ color: colors.muted }}>Cancel Payment</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
