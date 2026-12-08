@@ -171,14 +171,35 @@ export default function NotificationsScreen() {
       setUserId(user.id);
       setError(null);
 
-      const { data, error: err } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(150);
+      const [{ data, error: err }, { data: userReviews }] = await Promise.all([
+        supabase
+          .from('notifications')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(150),
+        supabase
+          .from('reviews')
+          .select('shop_id')
+          .eq('user_id', user.id),
+      ]);
       if (err) throw err;
-      setItems((data ?? []) as Notif[]);
+
+      const reviewedShopIds = new Set((userReviews ?? []).map((r: any) => String(r.shop_id)));
+
+      const normalized = (data ?? []).map((n: Notif) => {
+        let rated = n.data?.rated;
+        const shopId = n.data?.shop_id;
+        if (!rated && shopId && reviewedShopIds.has(String(shopId))) {
+          rated = 5;
+        }
+        return {
+          ...n,
+          data: { ...n.data, rated },
+        };
+      });
+
+      setItems(normalized as Notif[]);
     } catch (e: any) {
       if (__DEV__) {
         console.log('Notifications load failed:', e);
