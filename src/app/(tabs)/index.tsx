@@ -367,6 +367,17 @@ function StaticAdBanner({
   colors: Colors;
 }) {
   const { width } = useWindowDimensions();
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(12)).current;
+
+  useEffect(() => {
+    fadeAnim.setValue(0);
+    slideAnim.setValue(12);
+    Animated.parallel([
+      Animated.timing(fadeAnim, { toValue: 1, duration: 450, useNativeDriver: true }),
+      Animated.timing(slideAnim, { toValue: 0, duration: 450, useNativeDriver: true }),
+    ]).start();
+  }, [ad.id, fadeAnim, slideAnim]);
 
   useEffect(() => {
     if (ad) onSeen(ad);
@@ -379,7 +390,7 @@ function StaticAdBanner({
   return (
     <Pressable onPress={() => onPressAd(ad)} style={{ width, height: AD_HEIGHT, paddingBottom: 12 }}>
       {/* text */}
-      <View style={{ position: 'absolute', left: 20, top: 14, width: width * 0.6 }}>
+      <Animated.View style={{ position: 'absolute', left: 20, top: 14, width: width * 0.6, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
         <View className="flex-row items-center">
           <MaterialCommunityIcons name="timer-outline" size={13} color={colors.accent} />
           <Text
@@ -420,8 +431,9 @@ function StaticAdBanner({
           </Text>
         ) : null}
 
-        <View
-          className="flex-row items-center self-start"
+        <Pressable
+          onPress={() => onPressAd(ad)}
+          className="flex-row items-center self-start active:opacity-85"
           style={{
             backgroundColor: colors.accent,
             borderRadius: 12,
@@ -439,8 +451,8 @@ function StaticAdBanner({
           <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '800', marginLeft: 8 }}>
             {ad.cta_label}
           </Text>
-        </View>
-      </View>
+        </Pressable>
+      </Animated.View>
 
       {/* NOW OPEN tag (only when the ad's shop is open right now) */}
       {openNow ? (
